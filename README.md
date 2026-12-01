@@ -43,7 +43,7 @@ O Script 009 consulta três indicadores de reinicialização pendente no Registr
 
 O Script 010 permite consultar contas bloqueadas no computador local, no Active Directory ou em ambas as origens. Não desbloqueia, habilita ou modifica contas.
 
-Os Scripts 011, 012 e 013 formam a série inicial em Python. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite de espaço livre. Todos usam apenas a biblioteca padrão. Não instalam pacotes, não alteram configurações e não gravam arquivos.
+Os Scripts 011 a 016 formam a série inicial em Python. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite. O 014 testa a conectividade TCP com destinos informados. O 015 consulta o certificado TLS apresentado por servidores. O 016 testa o código HTTP e o tempo de resposta de endereços web. Todos usam apenas a biblioteca padrão. Não instalam pacotes, não alteram configurações e não gravam arquivos. Os Scripts 014, 015 e 016 conectam-se somente aos destinos informados pelo operador e não fazem varredura.
 
 A pasta `bash` está reservada para futuras rotinas Linux. Ainda não há scripts Bash nesta versão inicial.
 
@@ -75,7 +75,10 @@ infra-automation-scripts/
 │   └── sistema/
 │       ├── 011_Consultar_ambiente_Python.py
 │       ├── 012_Consultar_ambiente_de_pacotes_pip.py
-│       └── 013_Consultar_espaco_em_disco.py
+│       ├── 013_Consultar_espaco_em_disco.py
+│       ├── 014_Testar_conectividade_TCP.py
+│       ├── 015_Consultar_certificado_TLS.py
+│       └── 016_Testar_resposta_HTTP.py
 ├── bash/
 └── docs/
     └── posts-linkedin/
@@ -103,6 +106,10 @@ Os nomes atuais dos arquivos foram preservados para manter a relação com a seq
 | 011 | [Consulta do ambiente Python](python/sistema/011_Consultar_ambiente_Python.py) | Apresentar versão, executável, sistema operacional e caminhos do processo Python em execução. |
 | 012 | [Ambiente de pacotes e pip](python/sistema/012_Consultar_ambiente_de_pacotes_pip.py) | Apresentar ambiente virtual, pasta de pacotes, pip do interpretador e comparação com o comando `pip` do PATH. |
 | 013 | [Espaço em disco](python/sistema/013_Consultar_espaco_em_disco.py) | Apresentar total, usado, livre e percentual livre das unidades fixas ou de caminhos informados, com alerta abaixo de um limite. |
+| 014 | [Conectividade TCP em Python](python/sistema/014_Testar_conectividade_TCP.py) | Testar conexões TCP com destinos informados e classificar `SUCESSO`, `RECUSADA`, `TIMEOUT` ou `ERRO`. |
+| 015 | [Certificado TLS de servidores](python/sistema/015_Consultar_certificado_TLS.py) | Consultar o vencimento e os dias restantes do certificado apresentado por um servidor. |
+| 016 | [Resposta HTTP](python/sistema/016_Testar_resposta_HTTP.py) | Testar o código HTTP e o tempo de resposta de endereços web, sem seguir redirecionamentos. |
+
 
 ## Pré-requisitos
 
@@ -135,6 +142,9 @@ De forma geral, as rotinas atuais exigem:
 | 011 | Python instalado e acessível pelo comando `python`. Usa somente a biblioteca padrão. A validação atual cobre CPython 3.15.2 em Windows 11 Pro. |
 | 012 | Python 3.8 ou superior, pelo uso de `importlib.metadata`. Usa somente a biblioteca padrão e executa `pip --version` para consultar a versão e o local do pip. |
 | 013 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Sem argumentos, consulta as unidades fixas no Windows e apenas a raiz do sistema em outros sistemas. |
+| 014 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede aos destinos informados e autorizados. |
+| 015 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede ao destino; o certificado é verificado com os certificados confiáveis do sistema. |
+| 016 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede aos endereços informados e autorizados. |
 
 A disponibilidade de um cmdlet em uma sessão não garante que todos os recursos possam ser consultados com as permissões atuais.
 
@@ -777,6 +787,130 @@ $LASTEXITCODE
 - A mensagem "Consulta concluida." também aparece quando há linhas com `ERRO`. Confira o código de saída.
 - Somente leitura: não apaga, move nem altera arquivos.
 
+### 014 — Testar conectividade TCP em Python
+
+Testa conexões TCP com destinos no formato `servidor:porta` e apresenta, por destino:
+
+- Resultado: `SUCESSO`, `RECUSADA`, `TIMEOUT` ou `ERRO`.
+- Tempo da tentativa, em milissegundos.
+- Detalhe: IP conectado ou motivo da falha.
+
+O tempo de espera padrão é de 3 segundos e pode ser alterado com `--timeout`.
+
+#### Execução
+
+```powershell
+python .\python\sistema\014_Testar_conectividade_TCP.py servidor01.seudominio.local:443
+```
+
+#### Vários destinos e tempo personalizado
+
+```powershell
+python .\python\sistema\014_Testar_conectividade_TCP.py `
+    servidor01.seudominio.local:443 10.0.0.10:3389 `
+    --timeout 5
+```
+
+Os nomes e IPs são exemplos. Teste somente destinos autorizados.
+
+| Código | Significado |
+|---|---|
+| `0` | Todos os destinos com `SUCESSO`. |
+| `1` | Argumento inválido ou erro inesperado. Nenhum teste foi feito. |
+| `2` | Testes concluídos, com ao menos um destino sem `SUCESSO`. |
+
+#### Cuidados de interpretação
+
+- `SUCESSO` confirma apenas a conexão TCP. Não valida autenticação, TLS ou a aplicação.
+- `RECUSADA` e `TIMEOUT` são indícios, não causas confirmadas. A recusa costuma indicar que o destino respondeu e nada escuta na porta. O timeout pode indicar filtragem, rota ou indisponibilidade.
+- Se o nome resolver para vários endereços, o tempo de espera vale para cada tentativa.
+- Os destinos são testados em sequência.
+- Em porta local fechada, a recusa no Windows pode levar cerca de 2 segundos.
+- Não envia dados nem faz varredura de portas.
+
+### 015 — Consultar certificado TLS
+
+Consulta o certificado apresentado por servidores (`servidor` ou `servidor:porta`, com porta padrão 443) e apresenta:
+
+- Situação: `OK`, `A VENCER`, `VENCIDO`, `INVALIDO` ou `ERRO`.
+- Data de vencimento, no fuso local, e dias restantes.
+- Nome comum (CN) do certificado e emissor.
+
+O parâmetro `--dias` define a janela de aviso (padrão: 30).
+
+#### Execução
+
+```powershell
+python .\python\sistema\015_Consultar_certificado_TLS.py servidor01.seudominio.local
+```
+
+#### Janela e porta personalizadas
+
+```powershell
+python .\python\sistema\015_Consultar_certificado_TLS.py `
+    servidor01.seudominio.local:8443 `
+    --dias 45
+```
+
+| Código | Significado |
+|---|---|
+| `0` | Todos os destinos `OK`. |
+| `1` | Argumento inválido ou erro inesperado. Nenhuma consulta foi feita. |
+| `2` | Consultas concluídas, com ao menos um destino sem situação `OK`. |
+
+#### Cuidados de interpretação
+
+- Usa a verificação padrão do Python (cadeia de confiança e nome do servidor). Não há opção para ignorar erros.
+- `A VENCER` indica menos dias restantes que a janela escolhida. Os dias são arredondados para baixo.
+- `INVALIDO` indica falha na verificação por motivo diferente de vencimento, como cadeia não confiável, certificado autoassinado ou nome divergente.
+- Quando há mais de um problema, apenas o primeiro reportado pelo OpenSSL aparece. Um certificado vencido com cadeia não confiável pode ser exibido como `INVALIDO`.
+- `VENCIDO` por falha de verificação não informa a data de vencimento.
+- Inspeção de TLS por proxy corporativo pode gerar `INVALIDO`.
+- Não verifica revogação nem a configuração completa do TLS.
+- Lê o certificado que o servidor apresenta, não os certificados instalados no computador (ver Script 007).
+- Revise nomes de servidores antes de compartilhar a saída.
+
+### 016 — Testar resposta HTTP
+
+Testa endereços `http://` ou `https://` e apresenta:
+
+- Situação: `OK`, `DIVERGENTE` ou `ERRO`.
+- Código HTTP e tempo de resposta, em milissegundos.
+- Destino indicado, quando há redirecionamento.
+
+Aceita por padrão o código `200`. Use `--esperado` para outros códigos e `--metodo HEAD` para não solicitar o conteúdo.
+
+#### Execução
+
+```powershell
+python .\python\sistema\016_Testar_resposta_HTTP.py [https://servidor01.seudominio.local/](https://servidor01.seudominio.local/)
+```
+
+#### Códigos esperados e método
+
+```powershell
+python .\python\sistema\016_Testar_resposta_HTTP.py `
+    https://servidor01.seudominio.local/ `
+    --esperado 200,301 `
+    --metodo HEAD
+```
+
+| Código | Significado |
+|---|---|
+| `0` | Todos os endereços `OK`. |
+| `1` | Argumento inválido ou erro inesperado. Nenhuma consulta foi feita. |
+| `2` | Consultas concluídas, com ao menos um endereço sem situação `OK`. |
+
+#### Cuidados de interpretação
+
+- Não segue redirecionamentos. Um `301` aparece como `301` e é `DIVERGENTE` se não estiver entre os esperados.
+- O código esperado não comprova que a aplicação ou a página estão corretas. O conteúdo não é lido.
+- Alguns servidores tratam `HEAD` de forma diferente de `GET`.
+- A verificação do certificado fica sempre ligada. Falhas em `https` aparecem como `ERRO`.
+- Recusa endereços diferentes de `http` e `https` e endereços com usuário e senha.
+- Endereços com tokens na URL aparecem na saída. Revise antes de compartilhar.
+- Envia uma requisição por endereço. Consulte somente endereços autorizados.
+
 ## Padrão adotado nos scripts
 
 As rotinas são organizadas com:
@@ -900,6 +1034,52 @@ O Script 013 foi testado em uma máquina virtual com Windows 11 Pro, usando CPyt
 | Limite fora do intervalo (`--limite 150`) | Mensagem de erro, sem relatório. Código de saída `1`. |
 
 Permanecem sem teste: computador com mais de uma unidade fixa, caminhos existentes informados como argumento, caminhos de rede e unidades removíveis, execução fora do Windows, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 014
+
+O Script 014 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Porta aberta em servidor local | `SUCESSO`. Código de saída `0`. |
+| Porta local fechada | `RECUSADA`. Código de saída `2`. |
+| Nome inexistente | `ERRO`. Código de saída `2`. |
+| Dois destinos, um aberto e um fechado | Resultados separados. Código de saída `2`. |
+| Destino sem porta, porta fora da faixa e `--timeout 0` | Mensagem de erro. Código de saída `1`. |
+
+Permanecem sem teste: `TIMEOUT`, endereços IPv6, nomes com vários endereços, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 015
+
+O Script 015 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Site público com certificado válido | `OK`, com vencimento e dias restantes. Código de saída `0`. |
+| Janela de 3650 dias (`--dias 3650`) | `A VENCER`. Código de saída `2`. |
+| Certificado autoassinado (site de teste) | `INVALIDO`. Código de saída `2`. |
+| Site de teste de certificado vencido | `INVALIDO` por falha na cadeia do emissor. Código de saída `2`. |
+| Site de teste sem resposta no tempo de espera | `ERRO`. Código de saída `2`. |
+| Nome inexistente | `ERRO`. Código de saída `2`. |
+| Porta fora da faixa e `--dias 0` | Mensagem de erro. Código de saída `1`. |
+
+Permanecem sem teste na VM: o resultado `VENCIDO`, nome do servidor divergente, endereços IPv6, portas diferentes de 443, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 016
+
+O Script 016 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Servidor local, página existente | `OK` 200. Código de saída `0`. |
+| Servidor local, página inexistente | `DIVERGENTE` 404. Código de saída `2`. |
+| Site público com redirecionamento | `DIVERGENTE` 301, com o destino indicado. Código de saída `2`. |
+| Mesmo site com `--esperado 200,301` | `OK` 301. Código de saída `0`. |
+| Método `HEAD` | `OK` 200. Código de saída `0`. |
+| Servidor local desligado | `ERRO` por conexão recusada. Código de saída `2`. |
+| Esquema `file`, usuário e senha na URL e `--metodo POST` | Mensagem de erro. Código de saída `1`. |
+
+Permanecem sem teste: tempo de resposta esgotado, falha de certificado em `https`, nome inexistente, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
 
 ## Segurança e uso responsável
 

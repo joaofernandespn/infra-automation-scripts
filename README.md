@@ -43,7 +43,9 @@ O Script 009 consulta três indicadores de reinicialização pendente no Registr
 
 O Script 010 permite consultar contas bloqueadas no computador local, no Active Directory ou em ambas as origens. Não desbloqueia, habilita ou modifica contas.
 
-Os Scripts 011 a 016 formam a série inicial em Python. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite. O 014 testa a conectividade TCP com destinos informados. O 015 consulta o certificado TLS apresentado por servidores. O 016 testa o código HTTP e o tempo de resposta de endereços web. Todos usam apenas a biblioteca padrão. Não instalam pacotes, não alteram configurações e não gravam arquivos. Os Scripts 014, 015 e 016 conectam-se somente aos destinos informados pelo operador e não fazem varredura.
+Os Scripts 011 a 020 formam a série em Python. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite. O 014 testa a conectividade TCP com destinos informados. O 015 consulta o certificado TLS apresentado por servidores. O 016 testa o código HTTP e o tempo de resposta de endereços web. O 017 lista os processos com maior consumo de memória. O 018 lista portas TCP em escuta e resume as conexões por estado. O 019 consulta eventos críticos e erros recentes dos logs `System` e `Application`. O 020 reúne em um relatório sistema, memória, disco, saúde dos discos, firewall e, opcionalmente, um teste de download.
+
+Os Scripts 011 a 016 usam apenas a biblioteca padrão do Python. Os Scripts 017 a 019 usam também comandos do Windows (`tasklist`, `netstat` e `wevtutil`), e o 020 usa o PowerShell. Nenhum deles instala pacotes, altera configurações ou grava arquivos. Os Scripts 014, 015 e 016, e o teste de download opcional do 020, conectam-se somente aos destinos informados pelo operador e não fazem varredura.
 
 A pasta `bash` está reservada para futuras rotinas Linux. Ainda não há scripts Bash nesta versão inicial.
 
@@ -78,7 +80,11 @@ infra-automation-scripts/
 │       ├── 013_Consultar_espaco_em_disco.py
 │       ├── 014_Testar_conectividade_TCP.py
 │       ├── 015_Consultar_certificado_TLS.py
-│       └── 016_Testar_resposta_HTTP.py
+│       ├── 016_Testar_resposta_HTTP.py
+│       ├── 017_Consultar_processos_por_memoria.py
+│       ├── 018_Consultar_portas_e_conexoes_TCP.py
+│       ├── 019_Consultar_eventos_criticos_e_erros.py
+│       └── 020_Relatorio_consolidado_Windows.py
 ├── bash/
 └── docs/
     └── posts-linkedin/
@@ -109,7 +115,10 @@ Os nomes atuais dos arquivos foram preservados para manter a relação com a seq
 | 014 | [Conectividade TCP em Python](python/sistema/014_Testar_conectividade_TCP.py) | Testar conexões TCP com destinos informados e classificar `SUCESSO`, `RECUSADA`, `TIMEOUT` ou `ERRO`. |
 | 015 | [Certificado TLS de servidores](python/sistema/015_Consultar_certificado_TLS.py) | Consultar o vencimento e os dias restantes do certificado apresentado por um servidor. |
 | 016 | [Resposta HTTP](python/sistema/016_Testar_resposta_HTTP.py) | Testar o código HTTP e o tempo de resposta de endereços web, sem seguir redirecionamentos. |
-
+| 017 | [Processos por memória](python/sistema/017_Consultar_processos_por_memoria.py) | Listar os processos com maior consumo de memória e sinalizar os que ultrapassam um limite. |
+| 018 | [Portas e conexões TCP](python/sistema/018_Consultar_portas_e_conexoes_TCP.py) | Listar portas TCP em escuta, com o processo responsável, e resumir as conexões por estado. |
+| 019 | [Eventos críticos e erros](python/sistema/019_Consultar_eventos_criticos_e_erros.py) | Consultar eventos críticos e de erro recentes nos logs `System` e `Application`. |
+| 020 | [Relatório consolidado do Windows](python/sistema/020_Relatorio_consolidado_Windows.py) | Reunir sistema, memória, disco, saúde dos discos, firewall e teste de download opcional. |
 
 ## Pré-requisitos
 
@@ -145,6 +154,10 @@ De forma geral, as rotinas atuais exigem:
 | 014 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede aos destinos informados e autorizados. |
 | 015 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede ao destino; o certificado é verificado com os certificados confiáveis do sistema. |
 | 016 | Python 3.8 ou superior. Usa somente a biblioteca padrão. Exige acesso de rede aos endereços informados e autorizados. |
+| 017 | Python 3.8 ou superior e o comando `tasklist` do Windows. Usa somente a biblioteca padrão do Python. |
+| 018 | Python 3.8 ou superior e os comandos `netstat` e `tasklist` do Windows. Usa somente a biblioteca padrão do Python. |
+| 019 | Python 3.8 ou superior e o comando `wevtutil` do Windows. Permissão de leitura nos logs consultados. Usa somente a biblioteca padrão do Python. |
+| 020 | Python 3.8 ou superior e Windows PowerShell 5.1 ou PowerShell 7 no `PATH`, usado na saúde dos discos e no firewall. Para o teste de download, um endereço `http` ou `https` autorizado. |
 
 A disponibilidade de um cmdlet em uma sessão não garante que todos os recursos possam ser consultados com as permissões atuais.
 
@@ -911,6 +924,183 @@ python .\python\sistema\016_Testar_resposta_HTTP.py `
 - Endereços com tokens na URL aparecem na saída. Revise antes de compartilhar.
 - Envia uma requisição por endereço. Consulte somente endereços autorizados.
 
+### 017 — Consultar processos por consumo de memória
+
+Lista os processos com maior consumo de memória e sinaliza os que superam um limite.
+
+Apresenta:
+
+- Momento da coleta.
+- Quantidade de itens consultados, itens exibidos e limite aplicado.
+- Situação `OK` ou `ALERTA`.
+- Memória em MB, PID (ou quantidade de instâncias) e nome do processo.
+
+O limite padrão é de 1.024 MB e a lista exibe 10 itens. Use `--limite-mb`, `--top` e `--agrupar` para ajustar.
+
+#### Execução padrão
+
+```powershell
+python .\python\sistema\017_Consultar_processos_por_memoria.py
+```
+
+#### Limite, quantidade e agrupamento por nome
+
+```powershell
+python .\python\sistema\017_Consultar_processos_por_memoria.py --top 5 --limite-mb 500
+python .\python\sistema\017_Consultar_processos_por_memoria.py --agrupar
+```
+
+Para consultar o código de saída no PowerShell:
+
+```powershell
+$LASTEXITCODE
+```
+
+| Código | Significado |
+|---|---|
+| 0 | Nenhum item acima do limite. |
+| 1 | Argumento inválido ou erro inesperado. Nenhuma consulta foi feita. |
+| 2 | Consulta concluída, com ao menos um item acima do limite. |
+
+#### Cuidados de interpretação
+
+- Usa o valor de memória informado pelo `tasklist`, que pode diferir do exibido no Gerenciador de Tarefas.
+- Mostra um retrato do momento da consulta; o consumo muda a todo instante.
+- Com `--agrupar`, os processos de mesmo nome são somados. O `svchost.exe` tende a somar um valor alto sem indicar defeito.
+- Memória alta, isoladamente, não prova defeito.
+- A contagem de itens acima do limite considera todos os itens, não apenas os exibidos.
+- Não encerra processos nem altera configurações.
+- Revise nomes de processos antes de compartilhar a saída.
+
+### 018 — Consultar portas e conexões TCP
+
+Lista as portas TCP em escuta, com o processo responsável, e resume as conexões por estado.
+
+Apresenta:
+
+- Portas em escuta (IPv4 e IPv6), com endereço, PID e processo.
+- Quantidade de conexões por estado.
+- Processos com mais conexões, com situação `OK`, `ALERTA` ou `INFO`.
+
+O limite padrão é de 500 conexões por processo. Use `--limite-conexoes`, `--top` e `--porta` para ajustar.
+
+#### Execução padrão
+
+```powershell
+python .\python\sistema\018_Consultar_portas_e_conexoes_TCP.py
+```
+
+#### Filtro por porta e limite personalizado
+
+```powershell
+python .\python\sistema\018_Consultar_portas_e_conexoes_TCP.py --porta 135 445
+python .\python\sistema\018_Consultar_portas_e_conexoes_TCP.py --limite-conexoes 300 --top 5
+```
+
+| Código | Significado |
+|---|---|
+| 0 | Nenhum processo acima do limite de conexões. |
+| 1 | Argumento inválido ou erro inesperado. Nenhuma consulta foi feita. |
+| 2 | Consulta concluída, com ao menos um processo acima do limite. |
+
+#### Cuidados de interpretação
+
+- Mostra um retrato do momento da consulta e considera somente TCP.
+- Os nomes dos estados são exibidos como o `netstat` os apresenta e seguem o idioma do Windows.
+- Conexões sem processo associado (PID 0, como `TIME_WAIT`) aparecem como `INFO` e não entram no alerta.
+- O filtro `--porta` considera a porta local de cada conexão.
+- Porta em escuta não prova que o serviço está saudável nem acessível a partir de outro computador. O firewall não é avaliado.
+- Não encerra conexões nem processos e não altera o firewall.
+- Revise nomes de processos, portas e endereços antes de compartilhar a saída.
+
+### 019 — Consultar eventos críticos e erros
+
+Consulta eventos críticos e de erro recentes nos logs `System` e `Application`, resumindo por nível e por origem e listando os mais recentes.
+
+Apresenta:
+
+- Período, logs consultados e limite por log.
+- Quantidade de eventos por nível (Crítico e Erro).
+- Origens mais frequentes.
+- Data, log, nível, ID, origem e mensagem resumida dos eventos mais recentes.
+
+O período padrão é de 24 horas, com limite de 50 eventos por log. Use `--horas`, `--limite` e `--logs` para ajustar.
+
+#### Execução padrão
+
+```powershell
+python .\python\sistema\019_Consultar_eventos_criticos_e_erros.py
+```
+
+#### Período e logs personalizados
+
+```powershell
+python .\python\sistema\019_Consultar_eventos_criticos_e_erros.py --horas 48
+python .\python\sistema\019_Consultar_eventos_criticos_e_erros.py --logs System --limite 20
+```
+
+| Código | Significado |
+|---|---|
+| 0 | Consulta concluída, sem eventos críticos ou de erro no período. |
+| 1 | Argumento inválido, falha na consulta ou erro inesperado. |
+| 2 | Consulta concluída, com ao menos um evento encontrado. |
+
+#### Cuidados de interpretação
+
+- Consulta somente os níveis Crítico e Erro. O log `Security` não é consultado.
+- O limite vale para cada log. Quando é atingido, o script avisa que pode haver outros eventos.
+- O código 2 indica que há eventos, não a gravidade do problema.
+- Nenhum evento encontrado não significa ausência de problemas.
+- A mensagem é resumida em uma linha e pode conter dados sensíveis. Revise antes de compartilhar.
+- Use a saída como triagem e relacione horário, origem e mensagem com o contexto do incidente.
+- Não limpa, exporta ou altera os registros.
+
+### 020 — Relatório consolidado do Windows
+
+Reúne, em uma única execução, um relatório do computador local. Cada seção apresenta a própria situação e a falha de uma seção não impede as demais.
+
+Seções:
+
+1. Sistema e memória: computador, sistema operacional, memória e tempo ligado.
+2. Espaço em disco: unidades fixas, com alerta abaixo de um percentual livre.
+3. Saúde reportada dos discos, via `Get-PhysicalDisk`.
+4. Firewall: estado dos perfis, via `Get-NetFirewallProfile`.
+5. Teste de download, executado somente quando `--url-teste` é informado.
+
+Os limites padrão são de 15% de espaço livre em disco e de 10% de memória livre.
+
+#### Execução padrão
+
+```powershell
+python .\python\sistema\020_Relatorio_consolidado_Windows.py
+```
+
+#### Limites e teste de download
+
+```powershell
+python .\python\sistema\020_Relatorio_consolidado_Windows.py --limite-disco 20 --limite-memoria 15
+python .\python\sistema\020_Relatorio_consolidado_Windows.py --url-teste [https://servidor01/arquivo](https://servidor01/arquivo) --teste-mb 5 --banda-minima 50
+```
+
+O endereço é um exemplo. Use somente um endereço que você esteja autorizado a consultar.
+
+| Código | Significado |
+|---|---|
+| 0 | Todas as seções `OK` ou `NAO EXECUTADO`. |
+| 1 | Argumento inválido ou erro inesperado. |
+| 2 | Relatório concluído, com ao menos uma seção em `ALERTA` ou `ERRO`. |
+
+#### Cuidados de interpretação
+
+- Mostra um retrato do momento da execução e não grava arquivos.
+- O tempo ligado vem do Windows e não inclui períodos de suspensão.
+- `Healthy` não é um diagnóstico completo de disco e não substitui backup.
+- O firewall é apenas lido; o script não o altera.
+- O teste de download inclui o tempo de conexão e mede um único arquivo. Não substitui uma ferramenta de medição de banda.
+- `--banda-minima` exige `--url-teste`.
+- O relatório mostra o nome do computador. Revise antes de compartilhar.
+- `OK` não é garantia completa do ambiente.
+
 ## Padrão adotado nos scripts
 
 As rotinas são organizadas com:
@@ -1131,6 +1321,58 @@ Possíveis próximos passos, ainda não apresentados como recursos disponíveis:
 - Testes automatizados.
 - Exportações e integrações adicionais.
 - Empacotamento de funções reutilizáveis.
+
+### Validação do Script 017
+
+O Script 017 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Execução padrão | 10 de 153 processos exibidos, todos abaixo do limite de 1.024 MB. Código de saída 0. |
+| `--top 5 --limite-mb 100` | Itens acima do limite classificados como `ALERTA`. Código de saída 2. |
+| `--agrupar` | 56 itens; `svchost.exe` somou 81 instâncias e ficou em `ALERTA`. Código de saída 2. |
+| `--top 0` | Mensagem de erro. Código de saída 1. |
+
+Permanecem sem teste: `--limite-mb` fora do intervalo, processos com acesso restrito, outros idiomas do Windows, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 018
+
+O Script 018 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Execução padrão | 23 portas em escuta (IPv4 e IPv6) com processo identificado; conexões `ESTABLISHED` e `TIME_WAIT`, estas como `INFO`. Código de saída 0. |
+| `--limite-conexoes 1 --top 5` | Processo com 2 conexões classificado como `ALERTA`. Código de saída 2. |
+| `--porta 135 445` | Somente as quatro portas em escuta correspondentes; nenhuma conexão no filtro. Código de saída 0. |
+| `--porta 70000` | Mensagem de erro. Código de saída 1. |
+
+Permanecem sem teste: volume alto de conexões, estados em outros idiomas do Windows, IPv6 desativado, falha do `netstat` ou do `tasklist`, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 019
+
+O Script 019 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2. Na primeira execução, a acentuação das mensagens saiu incorreta; a decodificação foi corrigida e o teste foi repetido.
+
+| Cenário | Resultado observado |
+|---|---|
+| Execução padrão (24 horas) | 12 eventos de erro nos logs `System` e `Application`, sem críticos; mensagens com acentuação correta. Código de saída 2. |
+| `--horas 168 --limite 10` | 14 eventos e aviso de limite atingido. Código de saída 2. |
+| `--logs System --horas 48` | 10 eventos do log `System`. Código de saída 2. |
+| `--logs Security` | Opção recusada. Código de saída 1. |
+
+Permanecem sem teste: eventos de nível Crítico, período sem eventos, falha do `wevtutil` (por exemplo, por permissão), outros idiomas do Windows, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
+
+### Validação do Script 020
+
+O Script 020 foi testado em uma máquina virtual com Windows 11 Pro, usando CPython 3.15.2.
+
+| Cenário | Resultado observado |
+|---|---|
+| Execução padrão | Quatro seções `OK` (três perfis de firewall `ATIVO`) e o download como `NAO EXECUTADO`. Código de saída 0. |
+| `--limite-disco 99 --limite-memoria 99` | Memória e disco em `ALERTA`. Código de saída 2. |
+| `--url-teste` com endereço inexistente | Seção de download em `ERRO`; as demais seções mantidas. Código de saída 2. |
+| `--banda-minima` sem `--url-teste` | Mensagem de erro. Código de saída 1. |
+
+Permanecem sem teste: download concluído com sucesso, `--banda-minima` em `ALERTA`, firewall desativado, saúde de disco diferente de `Healthy`, computador com mais de uma unidade fixa, ausência do PowerShell no `PATH`, outros sistemas operacionais, outras versões do Python e a versão mínima declarada no cabeçalho.
 
 ## Sugestões e contribuições
 

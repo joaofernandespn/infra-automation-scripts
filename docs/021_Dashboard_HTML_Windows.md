@@ -69,6 +69,11 @@ Os endereços e caminhos são exemplos. Use somente destinos autorizados.
 
 ## Validação
 
-Executado em 16/12/2026 em um Windows 11 Pro de laboratório (máquina virtual), com leitura real do sistema. Resultado: memória, espaço em disco, saúde dos discos e firewall em `OK`, e teste de download como `NAO EXECUTADO` (sem `--url-teste`).
+Executado em 16/12/2026 em dois ambientes Windows 11, com leitura real do sistema:
 
-Os cenários de `ALERTA` e `ERRO` foram verificados apenas com dados simulados, e o teste de download com `--url-teste` ainda não foi validado nesse ambiente. Revise e teste em um ambiente adequado antes de uso em produção.
+- Máquina virtual de laboratório (Windows 11 Pro): memória, espaço em disco, saúde dos discos e firewall em `OK`.
+- Máquina física: seis unidades fixas e quatro dispositivos de armazenamento (incluindo USB), com todas as seções em `OK`.
+
+Em ambos, o teste de download ficou como `NAO EXECUTADO` (sem `--url-teste`).
+
+Os cenários de `ALERTA` e `ERRO` foram verificados apenas com dados simulados, e o teste de download com `--url-teste` ainda não foi validado. Revise e teste em um ambiente adequado antes de uso em produção.

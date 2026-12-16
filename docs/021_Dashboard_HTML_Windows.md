@@ -60,6 +60,7 @@ Os endereços e caminhos são exemplos. Use somente destinos autorizados.
 ## Cuidados de interpretação
 
 - O painel é um retrato do momento da execução e não se atualiza sozinho. Para acompanhar ao longo do dia, agende a execução.
+- Nas barras, a parte preenchida representa o espaço usado e a parte escura representa o espaço livre. O percentual livre aparece no rótulo.
 - `OK` não é garantia completa do ambiente. `Healthy` não substitui backup nem diagnóstico de disco.
 - As barras de memória e de disco são montadas a partir do texto do 020. Se o formato do relatório mudar, ajuste a leitura no 021.
 - O painel exibe o nome do computador. Revise antes de compartilhar o arquivo.
@@ -68,4 +69,6 @@ Os endereços e caminhos são exemplos. Use somente destinos autorizados.
 
 ## Validação
 
-A geração do HTML foi validada com dados simulados. A execução completa com leitura real do Windows deve ser confirmada no ambiente de laboratório antes de uso em produção.
+Executado em 16/12/2026 em um Windows 11 Pro de laboratório (máquina virtual), com leitura real do sistema. Resultado: memória, espaço em disco, saúde dos discos e firewall em `OK`, e teste de download como `NAO EXECUTADO` (sem `--url-teste`).
+
+Os cenários de `ALERTA` e `ERRO` foram verificados apenas com dados simulados, e o teste de download com `--url-teste` ainda não foi validado nesse ambiente. Revise e teste em um ambiente adequado antes de uso em produção.

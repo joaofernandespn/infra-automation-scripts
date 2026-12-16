@@ -896,7 +896,7 @@ Aceita por padrão o código `200`. Use `--esperado` para outros códigos e `--m
 #### Execução
 
 ```powershell
-python .\python\sistema\016_Testar_resposta_HTTP.py [https://servidor01.seudominio.local/](https://servidor01.seudominio.local/)
+python .\python\sistema\016_Testar_resposta_HTTP.py https://servidor01.seudominio.local/
 ```
 
 #### Códigos esperados e método
@@ -1079,7 +1079,7 @@ python .\python\sistema\020_Relatorio_consolidado_Windows.py
 
 ```powershell
 python .\python\sistema\020_Relatorio_consolidado_Windows.py --limite-disco 20 --limite-memoria 15
-python .\python\sistema\020_Relatorio_consolidado_Windows.py --url-teste [https://servidor01/arquivo](https://servidor01/arquivo) --teste-mb 5 --banda-minima 50
+python .\python\sistema\020_Relatorio_consolidado_Windows.py --url-teste https://servidor01/arquivo --teste-mb 5 --banda-minima 50
 ```
 
 O endereço é um exemplo. Use somente um endereço que você esteja autorizado a consultar.

@@ -43,7 +43,7 @@ O Script 009 consulta três indicadores de reinicialização pendente no Registr
 
 O Script 010 permite consultar contas bloqueadas no computador local, no Active Directory ou em ambas as origens. Não desbloqueia, habilita ou modifica contas.
 
-Os Scripts 011 a 020 formam a série em Python. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite. O 014 testa a conectividade TCP com destinos informados. O 015 consulta o certificado TLS apresentado por servidores. O 016 testa o código HTTP e o tempo de resposta de endereços web. O 017 lista os processos com maior consumo de memória. O 018 lista portas TCP em escuta e resume as conexões por estado. O 019 consulta eventos críticos e erros recentes dos logs `System` e `Application`. O 020 reúne em um relatório sistema, memória, disco, saúde dos discos, firewall e, opcionalmente, um teste de download.
+Os Scripts 011 a 020 formam a série em Python, e o 021 é um episódio extra. O 011 consulta o ambiente do processo Python que o executa. O 012 consulta o ambiente de pacotes (`pip`, pasta de pacotes e ambiente virtual). O 013 consulta o espaço em disco e sinaliza unidades abaixo de um limite. O 014 testa a conectividade TCP com destinos informados. O 015 consulta o certificado TLS apresentado por servidores. O 016 testa o código HTTP e o tempo de resposta de endereços web. O 017 lista os processos com maior consumo de memória. O 018 lista portas TCP em escuta e resume as conexões por estado. O 019 consulta eventos críticos e erros recentes dos logs `System` e `Application`. O 020 reúne em um relatório sistema, memória, disco, saúde dos discos, firewall e, opcionalmente, um teste de download. O 021 (bônus) gera um painel HTML a partir das seções do 020 e grava um arquivo HTML no caminho informado.
 
 Os Scripts 011 a 016 usam apenas a biblioteca padrão do Python. Os Scripts 017 a 019 usam também comandos do Windows (`tasklist`, `netstat` e `wevtutil`), e o 020 usa o PowerShell. Nenhum deles instala pacotes, altera configurações ou grava arquivos. Os Scripts 014, 015 e 016, e o teste de download opcional do 020, conectam-se somente aos destinos informados pelo operador e não fazem varredura.
 
@@ -84,9 +84,11 @@ infra-automation-scripts/
 │       ├── 017_Consultar_processos_por_memoria.py
 │       ├── 018_Consultar_portas_e_conexoes_TCP.py
 │       ├── 019_Consultar_eventos_criticos_e_erros.py
-│       └── 020_Relatorio_consolidado_Windows.py
+│       ├── 020_Relatorio_consolidado_Windows.py
+│       └── 021_Dashboard_HTML_Windows.py
 ├── bash/
 └── docs/
+    ├── 021_Dashboard_HTML_Windows.md
     └── posts-linkedin/
 ```
 
@@ -119,6 +121,7 @@ Os nomes atuais dos arquivos foram preservados para manter a relação com a seq
 | 018 | [Portas e conexões TCP](python/sistema/018_Consultar_portas_e_conexoes_TCP.py) | Listar portas TCP em escuta, com o processo responsável, e resumir as conexões por estado. |
 | 019 | [Eventos críticos e erros](python/sistema/019_Consultar_eventos_criticos_e_erros.py) | Consultar eventos críticos e de erro recentes nos logs `System` e `Application`. |
 | 020 | [Relatório consolidado do Windows](python/sistema/020_Relatorio_consolidado_Windows.py) | Reunir sistema, memória, disco, saúde dos discos, firewall e teste de download opcional. |
+| 021 | [Dashboard HTML do Windows](python/sistema/021_Dashboard_HTML_Windows.py) | Gerar um painel HTML a partir das seções do Script 020, com situação geral, cartões por seção e barras de uso. Veja o [guia do 021](docs/021_Dashboard_HTML_Windows.md). |
 
 ## Pré-requisitos
 
@@ -158,6 +161,7 @@ De forma geral, as rotinas atuais exigem:
 | 018 | Python 3.8 ou superior e os comandos `netstat` e `tasklist` do Windows. Usa somente a biblioteca padrão do Python. |
 | 019 | Python 3.8 ou superior e o comando `wevtutil` do Windows. Permissão de leitura nos logs consultados. Usa somente a biblioteca padrão do Python. |
 | 020 | Python 3.8 ou superior e Windows PowerShell 5.1 ou PowerShell 7 no `PATH`, usado na saúde dos discos e no firewall. Para o teste de download, um endereço `http` ou `https` autorizado. |
+| 021 | Python 3.8 ou superior, o Script 020 na mesma pasta e Windows PowerShell 5.1 ou PowerShell 7 no `PATH`. Usa somente a biblioteca padrão do Python e grava um arquivo HTML. |
 
 A disponibilidade de um cmdlet em uma sessão não garante que todos os recursos possam ser consultados com as permissões atuais.
 
